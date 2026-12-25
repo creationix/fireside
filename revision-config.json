@@ -1,1 +1,1 @@
-{ "root": "site", "server": "verso", "ids": "studio" }
+{ "root": "site", "server": "verso", "ids": "studio", "guests": true }
