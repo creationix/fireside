@@ -1,0 +1,196 @@
+// Fireside's message boards: one for the family, the account's own devices,
+// and one for each friend, shared by the two of them.
+//
+// A board is named by the server from who's calling, never by the page: the
+// family's is the caller's own account, and a friend's is the pair of them,
+// and only while revision says they're friends. So nobody can read or post
+// to a board that isn't theirs by sending another's name.
+
+/// Who has opened Fireside, so a friend's board has a name to show.
+table Person key id {
+  id: UserId
+  name: String
+  picture: Option<String>
+  seen: Time
+}
+
+newtype PostText(String) where s => s.trim().len() >= 1 && s.len() <= 2000 else "Write 1 to 2,000 characters."
+
+table Post key id {
+  id: Id
+  board: String
+  author: UserId
+  name: String
+  device: String
+  device_name: String
+  guest: Bool
+  text: String
+  at: Time
+  index by_board(board, at desc, id desc)
+  index by_author(author, at desc)
+}
+
+/// What's changed on a board, so a page knows when to read it again.
+table Board key board {
+  board: String
+  version: Int
+  last: Time
+}
+
+/// How many posts a board keeps: a new one past this takes the oldest's place.
+fn kept() -> Int { 1000 }
+
+/// The newest posts a page reads at once.
+fn page_size() -> Int { 40 }
+
+record Me {
+  id: UserId
+  name: String
+  device_name: String
+  guest: Bool
+}
+
+record BoardInfo {
+  friend: Option<UserId>
+  name: String
+  picture: Option<String>
+  last: Option<Time>
+  version: Int
+  talking: Int
+}
+
+record PostView {
+  id: Id<Post>
+  name: String
+  device_name: String
+  guest: Bool
+  text: String
+  at: Time
+  /// Written on this device: it may delete it.
+  this_device: Bool
+  /// Written by this account, on any of its devices: a full device may remove it.
+  this_account: Bool
+}
+
+record Posts {
+  posts: List<PostView>
+  version: Int
+  more: Bool
+}
+
+fn is_guest(user: User) -> Bool { user.device.kind == Guest }
+
+fn family_board(user: User) -> String { "family ${user.id.value}" }
+
+/// The board the caller means: the family's with no friend, or the one they share with a friend.
+fn board_for(user: User, friends: Friends, friend: Option<UserId>) -> Option<String> {
+  let Some(other) = friend else { return Some(family_board(user)) }
+  if other == user.id || !friends.has(other) { return None }
+  if user.id < other { Some("pair ${user.id.value} ${other.value}") } else { Some("pair ${other.value} ${user.id.value}") }
+}
+
+fn version_of(board: String) -> Int { Board[board].map(b => b.version).or(0) }
+
+fn info(board: String, friend: Option<UserId>, name: String, picture: Option<String>) -> BoardInfo {
+  let mark = Board[board]
+  BoardInfo {
+    friend,
+    name,
+    picture,
+    last: mark.map(m => m.last),
+    version: mark.map(m => m.version).or(0),
+    talking: talkers(board).count()
+  }
+}
+
+fn view(user: User, post: Post, family: Bool) -> PostView {
+  PostView {
+    id: post.id,
+    name: post.name,
+    device_name: if family { post.device_name } else { "" },
+    guest: family && post.guest,
+    text: post.text,
+    at: post.at,
+    this_device: post.author == user.id && post.device == user.device.id,
+    this_account: post.author == user.id
+  }
+}
+
+/// Says who's here, so friends see a name, and who this device is.
+action hello(user: User) -> Me {
+  put Person { id: user.id, name: user.name, picture: user.picture, seen: now }
+  Me { id: user.id, name: user.name, device_name: user.device.name, guest: is_guest(user) }
+}
+
+/// The family's board, then one for each friend who uses Fireside too.
+query boards(user: User, friends: Friends) -> List<BoardInfo> {
+  let family = [info(family_board(user), None, "Family", None)]
+  let shared = friends.ids.limit(50).map(id => info(
+    board_for(user, friends, Some(id)).or(""),
+    Some(id),
+    Person[id].map(p => p.name).or("A friend"),
+    Person[id].and_then(p => p.picture)
+  ))
+  family + shared
+}
+
+/// Where a page of posts ends: the last one shown, to read on from.
+record After { at: Time, id: Id<Post> }
+
+/// A board's newest posts, or those after the last one shown, newest first.
+query posts(user: User, friends: Friends, friend: Option<UserId>, after: Option<After>) -> Result<Posts, Refused> {
+  let Some(board) = board_for(user, friends, friend) else { return refuse("You're not friends with them now.") }
+  let rows = match after {
+    None => Post.by_board.where(p => p.board == board).limit(page_size() + 1)
+    Some(last) => Post.by_board
+      .where(p => p.board == board && (p.at < last.at || (p.at == last.at && p.id < last.id)))
+      .limit(page_size() + 1)
+  }
+  let family = friend.is_none()
+  Ok(Posts {
+    posts: rows.limit(page_size()).map(p => view(user, p, family)),
+    version: version_of(board),
+    more: rows.count() > page_size()
+  })
+}
+
+action post(user: User, friends: Friends, friend: Option<UserId>, text: PostText) -> Result<PostView, Refused> {
+  let Some(board) = board_for(user, friends, friend) else { return refuse("You're not friends with them now.") }
+  if Post.by_author.where(p => p.author == user.id && p.at > now - 1.minute).count() >= 20 {
+    return refuse("That's a lot at once. Wait a minute, then send it.")
+  }
+  let row = insert Post {
+    board,
+    author: user.id,
+    name: user.name,
+    device: user.device.id,
+    device_name: user.device.name,
+    guest: is_guest(user),
+    text: text.value.trim(),
+    at: now
+  }
+  for old in Post.by_board.where(p => p.board == board).slice(kept(), kept() + 10) { delete Post[old.id] }
+  put Board { board, version: version_of(board) + 1, last: now }
+  Ok(view(user, row, friend.is_none()))
+}
+
+fn forget(post: Post) -> Bool {
+  delete Post[post.id]
+  let Some(mark) = Board[post.board] else { return true }
+  update Board[post.board] { version: mark.version + 1 }
+  true
+}
+
+/// Deletes a post written on this device.
+action delete_post(user: User, id: Id<Post>) -> Bool {
+  let Some(post) = Post[id] else { return false }
+  if post.author != user.id || post.device != user.device.id { return false }
+  forget(post)
+}
+
+/// Removes any post the account wrote, from any of its devices: for a full device only.
+action remove_post(account: Account, id: Id<Post>) -> Bool {
+  let Some(post) = Post[id] else { return false }
+  if post.author != account.id { return false }
+  forget(post)
+}

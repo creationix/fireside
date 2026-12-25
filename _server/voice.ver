@@ -1,0 +1,78 @@
+// Who's in each board's voice call, so the others can call them.
+//
+// A page in a call says so every 15 seconds, with its peer id. The audio goes
+// between the pages directly, through revision's voice.js: nothing of it
+// passes through here, and nothing is recorded. A peer id is shown only to
+// those who may read the board, and voice.js answers only the ids a page put
+// in its call.
+
+newtype PeerId(String) where s => s.len() >= 6 && s.len() <= 64 else "That isn't a voice id."
+
+table Talker key (board, peer) {
+  board: String
+  peer: String
+  user: UserId
+  name: String
+  device_name: String
+  seen: Time
+  index by_board(board, seen desc)
+}
+
+/// A page that hasn't said it's here for this long has left.
+fn talk_window() -> Duration { 40.seconds }
+
+/// The most in one call: each pair connects directly, so it's for a few.
+fn most_talkers() -> Int { 6 }
+
+record TalkerView {
+  peer: String
+  name: String
+  device_name: String
+}
+
+record Peek {
+  version: Int
+  voice: List<TalkerView>
+}
+
+fn talkers(board: String) -> List<Talker> {
+  Talker.by_board.where(t => t.board == board && t.seen > now - talk_window()).limit(20)
+}
+
+fn peek_at(board: String, family: Bool) -> Peek {
+  Peek {
+    version: version_of(board),
+    voice: talkers(board).map(t => TalkerView {
+      peer: t.peer,
+      name: t.name,
+      device_name: if family { t.device_name } else { "" }
+    })
+  }
+}
+
+/// What's changed on a board, and who's in its call: a page asks every few seconds.
+query peek(user: User, friends: Friends, friend: Option<UserId>) -> Result<Peek, Refused> {
+  let Some(board) = board_for(user, friends, friend) else { return refuse("You're not friends with them now.") }
+  Ok(peek_at(board, friend.is_none()))
+}
+
+/// This page is in the board's call, as `peer`: said when joining, then every 15 seconds.
+action voice_here(user: User, friends: Friends, friend: Option<UserId>, peer: PeerId) -> Result<Peek, Refused> {
+  let Some(board) = board_for(user, friends, friend) else { return refuse("You're not friends with them now.") }
+  if Talker[board, peer.value].map(t => t.user != user.id).or(false) { return refuse("That voice id is someone else's.") }
+  let others = talkers(board).where(t => t.peer != peer.value)
+  if others.count() >= most_talkers() { return refuse("The call is full: six at most.") }
+  for old in Talker.by_board.where(t => t.board == board && t.seen <= now - talk_window()).limit(20) {
+    delete Talker[old.board, old.peer]
+  }
+  put Talker { board, peer: peer.value, user: user.id, name: user.name, device_name: user.device.name, seen: now }
+  Ok(peek_at(board, friend.is_none()))
+}
+
+/// This page left the board's call.
+action voice_gone(user: User, friends: Friends, friend: Option<UserId>, peer: PeerId) -> Bool {
+  let Some(board) = board_for(user, friends, friend) else { return false }
+  let Some(row) = Talker[board, peer.value] else { return false }
+  if row.user != user.id { return false }
+  delete Talker[board, peer.value]
+}
