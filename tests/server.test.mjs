@@ -160,3 +160,18 @@ test("a call holds six at most", () => {
   // One already in may say so again.
   assert.ok(devices[0].call("voice_here", { peer: "peer-0-xx" }).ok);
 });
+
+test("a board keeps its newest 1,000 posts", () => {
+  const { ann, annTv } = world();
+  for (let i = 0; i < 1003; i++) ann.at(T0 + Math.floor(i / 20) * 61_000).call("post", { text: `n${i}` });
+  let page = ann.at(T0 + 86_400_000).call("posts", {}).ok;
+  const all = [...page.posts];
+  while (page.more) {
+    const last = page.posts.at(-1);
+    page = ann.call("posts", { after: { at: last.at, id: last.id } }).ok;
+    all.push(...page.posts);
+  }
+  assert.equal(all.length, 1000);
+  assert.equal(all.at(-1).text, "n3");
+  assert.equal(annTv.call("hello").guest, true);
+});

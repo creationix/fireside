@@ -1,0 +1,11 @@
+{
+  "include": [
+    "site",
+    "_server"
+  ],
+  "exclude": [
+    "site/icons"
+  ],
+  "tokens": 6869,
+  "decisions": 189
+}
