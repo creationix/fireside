@@ -25,7 +25,7 @@ The plan it comes from is `docs/companion-app.md` in revision's repository ("Fir
 ## Tests
 
 - `bun test tests/server.test.mjs` runs the Verso entries in memory (needs `verso.mjs` beside `_server/`, fetched as the notes say).
-- `tests/browser.mjs` drives the pages in Chromium against a session address. Run it on ryze, not on a laptop.
+- `tests/browser.mjs` drives the pages in Chromium against a session address. Run it on a machine with room for a browser, not a small laptop.
 - `node code-budget.mjs` keeps the code within its budget.
 
 <!-- From https://revision.studio/usage.md, version 6021cdd0. -->

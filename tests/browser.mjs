@@ -1,6 +1,6 @@
 // Fireside in a real browser, against a session address, with made-up people:
 //   BASE=https://fireside---<id>.revision.site node tests/browser.mjs [folder for screenshots]
-// Run it on ryze, not on a laptop. It needs Playwright (PLAYWRIGHT names its index.mjs) and Chromium
+// Run it on a machine with room for a browser, not a small laptop. It needs Playwright (PLAYWRIGHT names its index.mjs) and Chromium
 // (CHROMIUM names its executable), and a fake microphone, which the flags below give it.
 //
 // A session takes `x-revision-as` for who's calling, but `/_revision/user` doesn't, so the page is told
