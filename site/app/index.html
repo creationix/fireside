@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Fireside</title>
+<script type="module" src="/app/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#"><img src="/icons/icon.svg" alt=""> Fireside</a>
+  <div class="who" id="who"></div>
+</header>
+<div class="voicebar" id="voicebar" hidden></div>
+<main id="main"><p class="quiet">Opening…</p></main>
+<dialog id="feedback">
+  <h2>Tell Tim about Fireside</h2>
+  <p class="quiet small">Pick one. Tim sees it with the page you're on, and who you are if you're signed in.</p>
+  <div class="answers">
+    <button data-answer="I like Fireside">I like it</button>
+    <button data-answer="Something in Fireside is broken">Something's broken</button>
+    <button data-answer="Voice didn't work in Fireside">Voice didn't work</button>
+    <button data-answer="Fireside is hard to use">It's hard to use</button>
+  </div>
+  <p id="feedback-said" class="quiet" role="status"></p>
+  <div class="row"><button class="plain" id="feedback-close">Close</button></div>
+</dialog>
+</body>
+</html>
