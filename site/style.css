@@ -1,0 +1,174 @@
+/* Fireside: warm, dark, and mostly text, so pinch zoom stays (see AGENTS.md). */
+:root {
+  --bg: #1c140f;
+  --card: #2a1e17;
+  --line: #4a372b;
+  --text: #f6ece1;
+  --quiet: #c4ae9b;
+  --ember: #f08a3c;
+  --glow: #ffd27a;
+  --danger: #ff8b7b;
+  --radius: 14px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Above revision's own style for Markdown pages, such as privacy.md, which comes later. */
+html body { background: var(--bg); color: var(--text); }
+body {
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100dvh;
+}
+a { color: var(--glow); }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .5rem; }
+h1 { font-size: 1.7rem; }
+h2 { font-size: 1.2rem; margin-top: 1.5rem; }
+p { margin: 0 0 .8rem; }
+.quiet { color: var(--quiet); }
+.small { font-size: .9rem; }
+
+button, .button {
+  font: inherit;
+  font-size: 1rem;
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+button.main, .button.main { background: var(--ember); border-color: var(--ember); color: #24150b; font-weight: 600; }
+button.danger { color: var(--danger); }
+button.plain { background: none; border-color: transparent; color: var(--quiet); min-height: 36px; padding: .25rem .6rem; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, .button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+@media (hover: hover) {
+  button:hover:not(:disabled), .button:hover { filter: brightness(1.15); }
+}
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+
+/* The app's frame */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.brand { display: flex; align-items: center; gap: .5rem; color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.15rem; }
+.brand img { width: 32px; height: 32px; }
+.top .who { margin-left: auto; text-align: right; font-size: .85rem; color: var(--quiet); line-height: 1.3; }
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 16px max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+.tag { display: inline-block; font-size: .75rem; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--line); color: var(--quiet); vertical-align: middle; }
+.tag.guest { border-color: #7a6a3b; color: var(--glow); }
+.notice { border-left: 4px solid var(--ember); }
+.error { color: var(--danger); }
+
+/* Boards */
+.boards { list-style: none; padding: 0; margin: 0; }
+.boards a {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  min-height: 60px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+.face {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #5a3a26;
+  color: var(--glow);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  overflow: hidden;
+}
+.face img { width: 100%; height: 100%; object-fit: cover; }
+.boards .name { font-weight: 600; }
+.boards .meta { margin-left: auto; text-align: right; font-size: .85rem; color: var(--quiet); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ember); margin-left: .4rem; }
+.links { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: .8rem; }
+
+/* A board */
+.compose { display: grid; gap: 8px; margin-bottom: 12px; }
+textarea {
+  font: inherit;
+  font-size: 17px;
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: #120c09;
+  color: var(--text);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.compose .row { justify-content: space-between; }
+.posts { list-style: none; margin: 0; padding: 0; }
+.post { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 8px; }
+.post header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; font-size: .9rem; color: var(--quiet); }
+.post header b { color: var(--text); }
+.post header button { margin-left: auto; }
+.post .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: .2rem 0 0; user-select: text; -webkit-user-select: text; }
+
+/* Voice */
+.voice { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.voicebar { background: #2f2017; border-bottom: 1px solid var(--line); padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+.voicebar .inner { max-width: 680px; margin: 0 auto; }
+.talker { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem .2rem .25rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: .9rem; }
+.talker .face { width: 28px; height: 28px; font-size: .8rem; transition: box-shadow .1s; }
+.talker.speaking .face { box-shadow: 0 0 0 3px var(--glow); }
+.talker.unreachable { border-color: var(--danger); }
+.talker .why { color: var(--danger); font-size: .8rem; }
+
+dialog { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); max-width: min(420px, 92vw); }
+dialog::backdrop { background: #000a; }
+dialog .answers { display: grid; gap: 8px; margin: 12px 0; }
+
+/* The landing page */
+.hero { text-align: center; padding: 32px 0 8px; }
+.hero img { width: 112px; height: 112px; }
+.hero h1 { font-size: 2.2rem; margin-top: .5rem; }
+.hero .lede { font-size: 1.15rem; color: var(--quiet); max-width: 32rem; margin: 0 auto 1.2rem; }
+.features { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 24px 0; }
+.features h3 { font-size: 1.05rem; }
+footer { text-align: center; color: var(--quiet); font-size: .9rem; padding: 24px 16px max(24px, env(safe-area-inset-bottom)); }
